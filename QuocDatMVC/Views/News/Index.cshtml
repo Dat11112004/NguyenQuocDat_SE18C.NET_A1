@@ -1,0 +1,616 @@
+﻿@model IEnumerable<QuocDat.BusinessLogic.DTOs.NewsArticleDto>
+@{
+    ViewData["Title"] = "News Articles";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<!-- Cyberpunk + Glassmorphism Style -->
+<style>
+    body {
+        background: linear-gradient(to bottom right, #1a1a2e, #16213e);
+        font-family: 'Poppins', sans-serif;
+        color: #ffffff;
+    }
+
+    .page-title {
+        font-size: 2.5rem;
+        font-weight: 600;
+        color: #00b7eb;
+        text-shadow: 0 0 10px #00b7eb;
+    }
+
+    .neon-btn {
+        background-color: transparent;
+        border: 2px solid #00b7eb;
+        color: #00b7eb;
+        padding: 0.5rem 1rem;
+        border-radius: 12px;
+        transition: 0.3s;
+    }
+
+        .neon-btn:hover {
+            background-color: #00b7eb;
+            color: #000;
+            transform: scale(1.05);
+        }
+
+    .glass-card {
+        background: rgba(255, 255, 255, 0.05);
+        border-radius: 20px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        box-shadow: 0 0 20px rgba(0, 183, 235, 0.15);
+    }
+
+    .glass-input {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        color: #fff;
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+    }
+
+        .glass-input::placeholder {
+            color: #aaa;
+        }
+
+    .btn-glow {
+        background: #00b7eb;
+        border: none;
+        color: #000;
+        font-weight: bold;
+        border-radius: 12px;
+        box-shadow: 0 0 15px #00b7eb;
+        transition: all 0.3s ease-in-out;
+    }
+
+        .btn-glow:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 25px #00e0ff;
+        }
+
+    .badge-active {
+        background-color: #00ff88;
+        color: #000;
+        font-weight: bold;
+        border-radius: 8px;
+    }
+
+    .badge-inactive {
+        background-color: gray;
+        color: #fff;
+        font-weight: bold;
+        border-radius: 8px;
+    }
+
+    .action-btn {
+        background: transparent;
+        border: 1px solid transparent;
+        padding: 6px 10px;
+        margin: 0 2px;
+        color: #ccc;
+        border-radius: 10px;
+        transition: 0.3s;
+    }
+
+        .action-btn.view {
+            border-color: #00b7eb;
+        }
+
+        .action-btn.edit {
+            border-color: #3ca9f0;
+        }
+
+        .action-btn.delete {
+            border-color: #ff4f81;
+        }
+
+        .action-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 8px currentColor;
+            color: #fff;
+        }
+
+    table thead tr {
+        color: #00b7eb;
+    }
+
+    .form-control, .form-select {
+        color: #fff;
+    }
+
+    /* SignalR Status Styles */
+    .connection-status {
+        position: fixed;
+        top: 20px;
+        right: 180px;
+        z-index: 1050;
+        padding: 0.5rem 1rem;
+        border-radius: 25px;
+        font-size: 0.875rem;
+        font-weight: 500;
+    }
+
+    .status-connected {
+        background: rgba(0, 255, 136, 0.2);
+        border: 1px solid #00ff88;
+        color: #00ff88;
+    }
+
+    .status-disconnected {
+        background: rgba(255, 71, 87, 0.2);
+        border: 1px solid #ff4757;
+        color: #ff4757;
+    }
+
+    .status-connecting {
+        background: rgba(255, 193, 7, 0.2);
+        border: 1px solid #ffc107;
+        color: #ffc107;
+    }
+
+    .notification-area {
+        position: fixed;
+        top: 80px;
+        right: 20px;
+        z-index: 1040;
+        max-width: 400px;
+    }
+
+    .realtime-notification {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        border-radius: 12px;
+        margin-bottom: 10px;
+        animation: slideInRight 0.3s ease-out;
+    }
+
+    
+    .table-highlight-new {
+        background-color: rgba(0, 255, 136, 0.1) !important;
+        animation: highlightFade 3s ease-out;
+    }
+
+    .table-highlight-updated {
+        background-color: rgba(0, 183, 235, 0.1) !important;
+        animation: highlightFade 3s ease-out;
+    }
+
+    .table-highlight-deleted {
+        background-color: rgba(255, 71, 87, 0.1) !important;
+        animation: fadeOut 1s ease-out forwards;
+    }
+
+</style>
+
+<!-- Google Font -->
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700&display=swap" rel="stylesheet" />
+
+<!-- Connection Status -->
+<div id="connectionStatus" class="connection-status status-disconnected">
+    <i class="bi bi-wifi-off"></i> Connecting...
+</div>
+
+<!-- Real-time Notifications Area -->
+<div id="notificationArea" class="notification-area"></div>
+
+<div class="page-container text-white">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="page-title">News Articles - Staff Management</h1>
+        <div class="d-flex gap-2">
+            <a asp-action="Create" class="btn neon-btn">
+                <i class="bi bi-plus-circle me-2"></i> Create New Article
+            </a>
+            <button class="btn neon-btn" onclick="location.reload()">
+                <i class="bi bi-arrow-clockwise me-2"></i> Refresh
+            </button>
+        </div>
+    </div>
+
+    <!-- Filter Card -->
+    <div class="glass-card p-4 mb-5">
+        <form asp-action="Search" method="get" class="row g-3">
+            <div class="col-md-4">
+                <input type="text" name="searchTerm" class="form-control glass-input" placeholder="Search by title, headline, or content" />
+            </div>
+            <div class="col-md-3">
+                <select name="categoryId" class="form-select glass-input">
+                    <option value="">All Categories</option>
+                    @foreach (var category in ViewBag.Categories ?? new List<SelectListItem>())
+                    {
+                        <option value="@category.Value">@category.Text</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <select name="status" class="form-select glass-input">
+                    <option value="">All Status</option>
+                    <option value="1">Active</option>
+                    <option value="0">Inactive</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-glow w-100">Search</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- No Articles -->
+    @if (!Model.Any())
+    {
+        <div class="alert alert-info glass-card text-white">
+            No news articles found. Click the "Create New Article" button to add one.
+        </div>
+    }
+    else
+    {
+        <!-- Table Card -->
+        <div class="glass-card table-responsive p-3">
+            <table class="table table-dark table-hover align-middle" id="newsTable">
+                <thead>
+                    <tr>
+                        <th>Title</th>
+                        <th>Category</th>
+                        <th>Created By</th>
+                        <th>Created Date</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr id="news-row-@item.NewsArticleID" data-news-id="@item.NewsArticleID">
+                            <td>@item.NewsTitle</td>
+                            <td>@item.CategoryName</td>
+                            <td>@item.CreatedByName</td>
+                            <td>@item.CreatedDate.ToString("dd/MM/yyyy")</td>
+                            <td>
+                                <button class="btn btn-sm status-toggle @(item.NewsStatus == 1 ? "badge-active" : "badge-inactive")"
+                                        onclick="toggleStatus(@item.NewsArticleID)"
+                                        data-status="@item.NewsStatus">
+                                    <i class="bi @(item.NewsStatus == 1 ? "bi-check-circle" : "bi-x-circle")"></i>
+                                    <span class="status-text">@(item.NewsStatus == 1 ? "Active" : "Inactive")</span>
+                                </button>
+                            </td>
+                            <td>
+                                <div class="btn-group" role="group">
+                                    <a asp-action="Details" asp-route-id="@item.NewsArticleID" class="action-btn view">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                    <a asp-action="Edit" asp-route-id="@item.NewsArticleID" class="action-btn edit">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    <button type="button" class="action-btn delete js-delete-button"
+                                            data-id="@item.NewsArticleID"
+                                            data-name="@item.NewsTitle"
+                                            data-url="@Url.Action("Delete", "News")"
+                                            onclick="confirmDelete(@item.NewsArticleID, '@item.NewsTitle', '@Url.Action("Delete", "News")')">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<partial name="_DeleteConfirmation" />
+
+<div class="modal fade" id="deleteConfirmationModal" tabindex="-1" role="dialog" aria-labelledby="deleteModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);">
+            <div class="modal-header" style="border-bottom: 1px solid rgba(255, 255, 255, 0.1);">
+                <h5 class="modal-title" id="deleteModalLabel" style="color: #00b7eb; text-shadow: 0 0 7px #00b7eb; font-weight: 600;">
+                    <i class="bi bi-trash-fill me-2"></i> Confirm Deletion
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" style="filter: invert(0.7);"></button>
+            </div>
+            <div class="modal-body" style="color: #ffffff;">
+                <p>Are you sure you want to delete the article "<span id="itemNameToDelete" style="color: #ff00ff;"></span>"?</p>
+                <p style="color: #aaa; font-size: 0.9rem;">This action cannot be undone.</p>
+            </div>
+            <div class="modal-footer" style="border-top: 1px solid rgba(255, 255, 255, 0.1);">
+                <button type="button" class="btn" data-bs-dismiss="modal" style="background: transparent; border: 1px solid rgba(255, 255, 255, 0.2); color: #aaa; padding: 0.5rem 1rem; border-radius: 8px; transition: all 0.3s ease;">
+                    Cancel
+                </button>
+                <form id="deleteForm" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" id="deleteItemId" name="id" />
+                    <button type="submit" class="btn" style="background: #ff4757; color: #fff; border: none; padding: 0.5rem 1rem; border-radius: 8px; box-shadow: 0 0 8px #ff4757; transition: all 0.3s ease;">
+                        <i class="bi bi-trash-fill me-2"></i> Delete
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/7.0.5/signalr.min.js"></script>
+    <script>
+        console.log("Starting SignalR connection for Staff...");
+
+        // SignalR Connection
+        const connection = new signalR.HubConnectionBuilder()
+            .withUrl("/newsHub")
+            .withAutomaticReconnect([0, 2000, 10000, 30000])
+            .configureLogging(signalR.LogLevel.Information)
+            .build();
+
+        let onlineUsers = 0;
+
+        // Update connection status
+        function updateConnectionStatus(status, message = null) {
+            const statusElement = document.getElementById('connectionStatus');
+            console.log("Connection status:", status, message);
+
+            switch(status) {
+                case 'connected':
+                    statusElement.className = 'connection-status status-connected';
+                    statusElement.innerHTML = '<i class="bi bi-wifi"></i> Connected (Staff)';
+                    break;
+                case 'connecting':
+                    statusElement.className = 'connection-status status-connecting';
+                    statusElement.innerHTML = '<i class="bi bi-arrow-repeat"></i> ' + (message || 'Connecting...');
+                    break;
+                case 'disconnected':
+                default:
+                    statusElement.className = 'connection-status status-disconnected';
+                    statusElement.innerHTML = '<i class="bi bi-wifi-off"></i> ' + (message || 'Disconnected');
+                    break;
+            }
+        }
+
+        // Start connection
+        updateConnectionStatus('connecting', 'Connecting...');
+
+        connection.start().then(function () {
+            console.log("SignalR Connected successfully!");
+            updateConnectionStatus('connected');
+
+            // Join the news group
+            return connection.invoke("JoinNewsGroup");
+        }).then(function() {
+            console.log("Joined NewsStaff group successfully!");
+        }).catch(function (err) {
+            console.error("SignalR Connection Error: ", err);
+            updateConnectionStatus('disconnected', 'Connection Failed');
+        });
+
+        // Connection events
+        connection.onreconnecting((error) => {
+            console.log("SignalR Reconnecting...", error);
+            updateConnectionStatus('connecting', "Reconnecting...");
+        });
+
+        connection.onreconnected((connectionId) => {
+            console.log("SignalR Reconnected with ID:", connectionId);
+            updateConnectionStatus('connected');
+            connection.invoke("JoinNewsGroup").catch(err => console.error("Error rejoining group:", err));
+        });
+
+        connection.onclose((error) => {
+            console.log("SignalR Connection Closed:", error);
+            updateConnectionStatus('disconnected', "Connection Lost");
+        });
+
+        // SignalR event handlers
+        connection.on("NewsCreated", function (notification) {
+            console.log("Received NewsCreated:", notification);
+            showNotification(notification, 'success');
+            addNewsToTable(notification);
+        });
+
+        connection.on("NewsUpdated", function (notification) {
+            console.log("Received NewsUpdated:", notification);
+            showNotification(notification, 'info');
+            updateNewsInTable(notification);
+        });
+
+        connection.on("NewsDeleted", function (notification) {
+            console.log("Received NewsDeleted:", notification);
+            showNotification(notification, 'warning');
+            removeNewsFromTable(notification.NewsId);
+        });
+
+        connection.on("NewsStatusChanged", function (notification) {
+            console.log("Received NewsStatusChanged:", notification);
+            showNotification(notification, 'info');
+            updateNewsStatusInTable(notification);
+        });
+
+        connection.on("UserConnected", function (userName, userType) {
+            console.log(`${userName} (${userType}) connected`);
+            onlineUsers++;
+        });
+
+        connection.on("UserDisconnected", function (userName, userType) {
+            console.log(`${userName} (${userType}) disconnected`);
+            onlineUsers = Math.max(0, onlineUsers - 1);
+        });
+
+        // Helper functions
+        function showNotification(notification, type) {
+            const alertClass = type === 'success' ? 'alert-success' :
+                              type === 'info' ? 'alert-info' :
+                              type === 'warning' ? 'alert-warning' : 'alert-danger';
+
+            const icon = type === 'success' ? 'bi-check-circle' :
+                        type === 'info' ? 'bi-info-circle' :
+                        type === 'warning' ? 'bi-exclamation-triangle' : 'bi-x-circle';
+
+            const alertHtml = `
+                <div class="alert ${alertClass} realtime-notification alert-dismissible fade show" role="alert">
+                    <i class="bi ${icon}"></i> <strong>Real-time Update:</strong> ${notification.Message}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            `;
+
+            const notificationArea = document.getElementById('notificationArea');
+            notificationArea.insertAdjacentHTML('beforeend', alertHtml);
+
+            // Auto-remove after 5 seconds
+            setTimeout(() => {
+                const alerts = notificationArea.querySelectorAll('.alert');
+                if (alerts.length > 0) {
+                    alerts[0].remove();
+                }
+            }, 5000);
+        }
+
+        function addNewsToTable(notification) {
+            // Check if row already exists
+            if (document.getElementById(`news-row-${notification.NewsId}`)) {
+                console.log("Row already exists, updating instead");
+                updateNewsInTable(notification);
+                return;
+            }
+
+            const tableBody = document.querySelector('#newsTable tbody');
+            const newRow = `
+                <tr id="news-row-${notification.NewsId}" data-news-id="${notification.NewsId}" class="table-highlight-new">
+                    <td>${notification.Title}</td>
+                    <td>${notification.Category}</td>
+                    <td>${notification.CreatedBy}</td>
+                    <td>${new Date(notification.CreatedDate).toLocaleDateString('en-GB')} ${new Date(notification.CreatedDate).toLocaleTimeString('en-GB', {hour: '2-digit', minute:'2-digit'})}</td>
+                    <td>
+                        <button class="btn btn-sm status-toggle ${notification.Status == 1 ? 'badge-active' : 'badge-inactive'}"
+                                onclick="toggleStatus(${notification.NewsId})"
+                                data-status="${notification.Status}">
+                            <i class="bi ${notification.Status == 1 ? 'bi-check-circle' : 'bi-x-circle'}"></i>
+                            <span class="status-text">${notification.Status == 1 ? 'Active' : 'Inactive'}</span>
+                        </button>
+                    </td>
+                    <td>
+                        <div class="btn-group" role="group">
+                            <a href="/News/Details/${notification.NewsId}" class="action-btn view">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            <a href="/News/Edit/${notification.NewsId}" class="action-btn edit">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            <button type="button" class="action-btn delete"
+                                    onclick="confirmDelete(${notification.NewsId}, '${notification.Title}', '/News/Delete')">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            `;
+            tableBody.insertAdjacentHTML('afterbegin', newRow);
+
+            // Remove highlight after 3 seconds
+            setTimeout(() => {
+                const newRowElement = document.getElementById(`news-row-${notification.NewsId}`);
+                if (newRowElement) {
+                    newRowElement.classList.remove('table-highlight-new');
+                }
+            }, 3000);
+        }
+
+        function updateNewsInTable(notification) {
+            const row = document.getElementById(`news-row-${notification.NewsId}`);
+            if (row) {
+                row.classList.add('table-highlight-updated');
+
+                // Update the title and category if needed
+                const titleCell = row.querySelector('td:first-child');
+                if (titleCell) titleCell.textContent = notification.Title;
+
+                const categoryCell = row.querySelector('td:nth-child(2)');
+                if (categoryCell) categoryCell.textContent = notification.Category;
+
+                // Remove highlight after 3 seconds
+                setTimeout(() => {
+                    row.classList.remove('table-highlight-updated');
+                }, 3000);
+            }
+        }
+
+        function removeNewsFromTable(newsId) {
+            const row = document.getElementById(`news-row-${newsId}`);
+            if (row) {
+                row.classList.add('table-highlight-deleted');
+                setTimeout(() => {
+                    row.remove();
+                }, 1000);
+            }
+        }
+
+        function updateNewsStatusInTable(notification) {
+            const row = document.getElementById(`news-row-${notification.NewsId}`);
+            if (row) {
+                const statusButton = row.querySelector('.status-toggle');
+                if (statusButton) {
+                    statusButton.className = `btn btn-sm status-toggle ${notification.NewStatus == 1 ? 'badge-active' : 'badge-inactive'}`;
+                    statusButton.setAttribute('data-status', notification.NewStatus);
+                    statusButton.innerHTML = `
+                        <i class="bi ${notification.NewStatus == 1 ? 'bi-check-circle' : 'bi-x-circle'}"></i>
+                        <span class="status-text">${notification.StatusText}</span>
+                    `;
+                }
+                row.classList.add('table-highlight-updated');
+                setTimeout(() => {
+                    row.classList.remove('table-highlight-updated');
+                }, 2000);
+            }
+        }
+
+        // Status toggle function
+        async function toggleStatus(newsId) {
+            try {
+                const response = await fetch('/News/ToggleStatus', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                        'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]').value
+                    },
+                    body: `id=${newsId}`
+                });
+
+                const result = await response.json();
+                if (!result.success) {
+                    alert('Error: ' + result.message);
+                }
+            } catch (error) {
+                console.error('Error toggling status:', error);
+                alert('An error occurred while updating the status.');
+            }
+        }
+
+        // Delete confirmation
+        function confirmDelete(id, name, url) {
+            const itemNameToDelete = document.getElementById('itemNameToDelete');
+            const deleteItemId = document.getElementById('deleteItemId');
+            const deleteForm = document.getElementById('deleteForm');
+
+            if (itemNameToDelete) itemNameToDelete.textContent = name;
+            if (deleteItemId) deleteItemId.value = id;
+            if (deleteForm) deleteForm.setAttribute('action', url);
+
+            const deleteModal = new bootstrap.Modal(document.getElementById('deleteConfirmationModal'));
+            deleteModal.show();
+        }
+
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', function () {
+            console.log("Page loaded, SignalR should be connecting...");
+
+            const deleteModalElement = document.getElementById('deleteConfirmationModal');
+            if (deleteModalElement) {
+                deleteModalElement.addEventListener('hidden.bs.modal', function () {
+                    document.querySelectorAll('.modal-backdrop').forEach(backdrop => backdrop.remove());
+                    document.body.style.overflow = 'auto';
+                    document.body.classList.remove('modal-open');
+                });
+            }
+        });
+    </script>
+}
